@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indian Music Genre Classification · Abhimanyu Sharma</title>
+<meta name="description" content="A careful comparison of handcrafted features, neural networks and pretrained audio embeddings for telling five Indian music genres apart with only 500 tracks.">
+<style>
+:root{--bg:#fbfbf9;--fg:#1b1d1f;--muted:#5d6368;--line:#e2e2dc;--card:#fff;--accent:#0b5c7a;--code:#eeeee8}
+@media(prefers-color-scheme:dark){:root{--bg:#131517;--fg:#e9eaea;--muted:#a0a6ab;--line:#2b2f33;--card:#1a1d20;--accent:#7cc4de;--code:#24282c}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:5rem}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--accent);text-underline-offset:3px}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:3px}
+header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:1}
+header nav{max-width:66rem;margin:auto;padding:.9rem 1.25rem;display:flex;flex-wrap:wrap;gap:.3rem 1.4rem;align-items:baseline}
+header a{color:var(--muted);text-decoration:none}
+header a:hover,header a[aria-current]{color:var(--fg)}
+header a:first-child{color:var(--fg);font-weight:650;margin-right:auto}
+main{max-width:66rem;margin:auto;padding:3.5rem 1.25rem 5rem}
+h1{font-size:clamp(2rem,5vw,2.9rem);line-height:1.12;letter-spacing:-.025em;margin:0 0 1rem;text-wrap:balance}
+h2{font-size:1.45rem;line-height:1.25;letter-spacing:-.012em;margin:3rem 0 .8rem}
+h3{font-size:1.08rem;line-height:1.35;margin:1.9rem 0 .5rem}
+p,ul,ol{margin:0 0 1rem;max-width:42rem}
+ul,ol{padding-left:1.25rem}
+li{margin-bottom:.45rem}
+code{font:.87em ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--code);padding:.1em .35em;border-radius:4px;overflow-wrap:anywhere}
+.lead{font-size:1.22rem;color:var(--muted);line-height:1.5}
+.meta{color:var(--muted);font-size:.93rem;margin-bottom:.6rem}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:1.1rem;margin-top:1.2rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1.4rem}
+.card h3{margin:0 0 .4rem;font-size:1.18rem}
+.card h3 a{color:var(--fg);text-decoration:none}
+.card h3 a:hover{text-decoration:underline}
+.card p:last-child{margin-bottom:0}
+.jump{display:flex;flex-wrap:wrap;gap:.4rem 1.4rem}
+.tags{color:var(--muted);font-size:.88rem}
+.project{display:grid;grid-template-columns:minmax(0,1fr) 14rem;gap:3.5rem;align-items:start}
+.project article>h2:first-child{margin-top:0}
+.toc{position:sticky;top:5.5rem;font-size:.92rem;order:2}
+.toc ul{list-style:none;padding:0;margin:.5rem 0 0}
+.toc a{color:var(--muted);text-decoration:none}
+.toc a:hover{color:var(--fg);text-decoration:underline}
+.intro{border-bottom:1px solid var(--line);margin-bottom:2.5rem;padding-bottom:1.5rem}
+.intro p{max-width:48rem}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:.92rem}
+footer div{max-width:66rem;margin:auto;padding:1.5rem 1.25rem;display:flex;flex-wrap:wrap;gap:.3rem 1.4rem}
+@media(max-width:52rem){.project{grid-template-columns:minmax(0,1fr);gap:1.5rem}.toc{position:static;order:0}main{padding-top:2.5rem}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{header,footer,.toc{display:none}body{font-size:11pt;background:#fff;color:#000}main{padding:0}h2{margin-top:1.2rem}}
+</style>
+</head>
+<body>
+<header><nav><a href="../index.html">Abhimanyu Sharma</a><a href="../projects.html" aria-current=page>Projects</a><a href="../resume.html">Resume</a></nav></header>
+<main>
+<div class="intro"><h1>Indian Music Genre Classification</h1>
+<p class="lead">A careful comparison of handcrafted features, neural networks and pretrained audio embeddings for telling five Indian music genres apart with only 500 tracks.</p><p class="tags">PyTorch, scikit-learn, Audio ML, PANNs, MLflow, Streamlit</p></div>
+<div class="project"><nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#results">Results</a></li><li><a href="#making-the-numbers-trustworthy">Making the numbers trustworthy</a></li><li><a href="#engineering">Engineering</a></li><li><a href="#limits">Limits</a></li><li><a href="#stack">Stack</a></li></ul></nav><article><p>With 500 tracks, which works best: classic audio features, a neural network trained from scratch, or a pretrained model? This study compares them on five balanced genres: bollypop, carnatic, ghazal, semiclassical and sufi. The aim was a result I could defend, not the highest single number.</p>
+<h2 id="results">Results</h2>
+<p>Scores are macro-F1 on held-out test tracks. A model that always guesses one genre scores 0.07.</p>
+<ul><li><strong>RBF SVM on handcrafted features:</strong> 0.838 ± 0.028 across five random splits. This was the most stable.</li><li><strong>Pretrained CNN14 embeddings with logistic regression:</strong> 0.851 on the main split, 0.816 ± 0.022 across five.</li><li><strong>CNN on 5-second clips:</strong> 0.837 on the main split.</li><li><strong>CRNN on 5-second clips:</strong> 0.728 on the main split.</li></ul>
+<p>The best single score belongs to the pretrained model, but across repeated splits the classic SVM is ahead on average. Cutting each track into short clips made the biggest difference for the CNN, which scored 0.681 before.</p>
+<h2 id="making-the-numbers-trustworthy">Making the numbers trustworthy</h2>
+<ul><li><strong>No leakage between splits.</strong> Tracks are split before being cut into clips, so 450 clips still count as 75 test tracks. Known duplicates are kept in the same split.</li><li><strong>Models chosen on validation data.</strong> One CNN scored 0.788 on the test set but wasn't the validation winner, so it isn't reported as the chosen result.</li><li><strong>Checking for shortcuts.</strong> Loudness and duration features alone reach 0.54, so some recording artifacts exist. Removing them barely changes the SVM, which suggests it relies on the music.</li></ul>
+<h2 id="engineering">Engineering</h2>
+<p>The project includes configuration files for each experiment, MLflow tracking, 136 test functions, model cards, a decision log and a Streamlit demo that predicts the genre of an uploaded file. It rebuilds an earlier version I made in 2024.</p>
+<h2 id="limits">Limits</h2>
+<p>The dataset is small and has no artist or album labels, so the same artist could appear in both training and test data. Semiclassical and sufi remain the hardest to separate.</p>
+<h2 id="stack">Stack</h2>
+<p>Python, PyTorch, scikit-learn, librosa features, PANNs CNN14, MLflow, ZenML, Streamlit</p></article></div>
+</main>
+<footer><div><span>Abhimanyu Sharma</span><a href="mailto:abhi0904@seas.upenn.edu">abhi0904@seas.upenn.edu</a><a href="https://github.com/Abhimanyu0904">GitHub</a></div></footer>
+</body>
+</html>

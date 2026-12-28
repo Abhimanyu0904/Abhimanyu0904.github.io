@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docs RAG: Documentation Assistant That Cites Its Sources · Abhimanyu Sharma</title>
+<meta name="description" content="A fully local assistant that answers questions about PyTorch, FastAPI and PEFT from their own documentation, links every answer to the exact commit and line it came from, and refuses when the evidence is weak.">
+<style>
+:root{--bg:#fbfbf9;--fg:#1b1d1f;--muted:#5d6368;--line:#e2e2dc;--card:#fff;--accent:#0b5c7a;--code:#eeeee8}
+@media(prefers-color-scheme:dark){:root{--bg:#131517;--fg:#e9eaea;--muted:#a0a6ab;--line:#2b2f33;--card:#1a1d20;--accent:#7cc4de;--code:#24282c}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:5rem}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--accent);text-underline-offset:3px}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:3px}
+header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:1}
+header nav{max-width:66rem;margin:auto;padding:.9rem 1.25rem;display:flex;flex-wrap:wrap;gap:.3rem 1.4rem;align-items:baseline}
+header a{color:var(--muted);text-decoration:none}
+header a:hover,header a[aria-current]{color:var(--fg)}
+header a:first-child{color:var(--fg);font-weight:650;margin-right:auto}
+main{max-width:66rem;margin:auto;padding:3.5rem 1.25rem 5rem}
+h1{font-size:clamp(2rem,5vw,2.9rem);line-height:1.12;letter-spacing:-.025em;margin:0 0 1rem;text-wrap:balance}
+h2{font-size:1.45rem;line-height:1.25;letter-spacing:-.012em;margin:3rem 0 .8rem}
+h3{font-size:1.08rem;line-height:1.35;margin:1.9rem 0 .5rem}
+p,ul,ol{margin:0 0 1rem;max-width:42rem}
+ul,ol{padding-left:1.25rem}
+li{margin-bottom:.45rem}
+code{font:.87em ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--code);padding:.1em .35em;border-radius:4px;overflow-wrap:anywhere}
+.lead{font-size:1.22rem;color:var(--muted);line-height:1.5}
+.meta{color:var(--muted);font-size:.93rem;margin-bottom:.6rem}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:1.1rem;margin-top:1.2rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1.4rem}
+.card h3{margin:0 0 .4rem;font-size:1.18rem}
+.card h3 a{color:var(--fg);text-decoration:none}
+.card h3 a:hover{text-decoration:underline}
+.card p:last-child{margin-bottom:0}
+.jump{display:flex;flex-wrap:wrap;gap:.4rem 1.4rem}
+.tags{color:var(--muted);font-size:.88rem}
+.project{display:grid;grid-template-columns:minmax(0,1fr) 14rem;gap:3.5rem;align-items:start}
+.project article>h2:first-child{margin-top:0}
+.toc{position:sticky;top:5.5rem;font-size:.92rem;order:2}
+.toc ul{list-style:none;padding:0;margin:.5rem 0 0}
+.toc a{color:var(--muted);text-decoration:none}
+.toc a:hover{color:var(--fg);text-decoration:underline}
+.intro{border-bottom:1px solid var(--line);margin-bottom:2.5rem;padding-bottom:1.5rem}
+.intro p{max-width:48rem}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:.92rem}
+footer div{max-width:66rem;margin:auto;padding:1.5rem 1.25rem;display:flex;flex-wrap:wrap;gap:.3rem 1.4rem}
+@media(max-width:52rem){.project{grid-template-columns:minmax(0,1fr);gap:1.5rem}.toc{position:static;order:0}main{padding-top:2.5rem}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{header,footer,.toc{display:none}body{font-size:11pt;background:#fff;color:#000}main{padding:0}h2{margin-top:1.2rem}}
+</style>
+</head>
+<body>
+<header><nav><a href="../index.html">Abhimanyu Sharma</a><a href="../projects.html" aria-current=page>Projects</a><a href="../resume.html">Resume</a></nav></header>
+<main>
+<div class="intro"><h1>Docs RAG: Documentation Assistant That Cites Its Sources</h1>
+<p class="lead">A fully local assistant that answers questions about PyTorch, FastAPI and PEFT from their own documentation, links every answer to the exact commit and line it came from, and refuses when the evidence is weak.</p><p class="tags">RAG, Hybrid search, Reranking, ChromaDB, FastAPI, Ollama, Evaluation</p></div>
+<div class="project"><nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#how-it-works">How it works</a></li><li><a href="#engineering-decisions">Engineering decisions</a></li><li><a href="#results">Results</a></li><li><a href="#what-i-learned">What I learned</a></li><li><a href="#stack">Stack</a></li></ul></nav><article><p>Library documentation changes constantly, and a general-purpose model can't say which version of a library supports its answer. Docs RAG works from a stricter contract: answer only from the documentation I have indexed, cite the exact source revision, and say so when there isn't enough evidence. Everything runs locally, with no paid API.</p>
+<h2 id="how-it-works">How it works</h2>
+<ol><li><strong>Index.</strong> Clone each library's repository, find its docs, split them by heading with code blocks kept whole, then embed them into Chroma. Every chunk stores its commit hash, file path and starting line.</li><li><strong>Route.</strong> Detect which library a question is about. Version and repository questions are answered directly from metadata, with no language model involved.</li><li><strong>Retrieve.</strong> Combine exact symbol lookup, dense embeddings and BM25 keyword search.</li><li><strong>Rerank.</strong> A local cross-encoder scores each passage. It also acts as a gate that rejects off-topic results before anything is generated.</li><li><strong>Answer.</strong> A local model writes the answer and streams it with links pinned to a commit and line.</li></ol>
+<h2 id="engineering-decisions">Engineering decisions</h2>
+<ul><li><strong>Three retrieval signals instead of one.</strong> Embeddings handle paraphrases but miss rare names. BM25 finds exact terms but not meaning. Direct lookup handles symbols such as <code>torch.nn.Linear</code>.</li><li><strong>Generated API docs.</strong> Many PyTorch pages only contain Sphinx directives, so the text isn't in the file. The indexer resolves each symbol against the installed package and stores its real signature and docstring.</li><li><strong>Git as the source of truth.</strong> Refreshing compares the indexed commit with the remote and can re-index only the changed files. It refuses to touch a repository with uncommitted work.</li><li><strong>Simple and Thinking modes.</strong> Complex questions get a small plan, retrieval per aspect and a coverage check, then one generation. The number of steps is bounded, so it never turns into an open-ended loop.</li><li><strong>Memory that can't become evidence.</strong> Follow-up questions use earlier turns to improve retrieval, but conversation text is never cited.</li></ul>
+<h2 id="results">Results</h2>
+<p>These come from the saved evaluation run of June 26, 2026 on my own 21-question test set. That run covers routing, retrieval and refusals, not the generated wording.</p>
+<ul><li>21 of 21 cases passed, including the off-topic questions it should refuse.</li><li>Reranking raised mean reciprocal rank from 0.814 to 0.909. It helped 3 cases and hurt none.</li><li>The expected page was in the retrieved results every time one was defined.</li></ul>
+<p>The test set is small, so I use it to catch regressions rather than as proof of general accuracy.</p>
+<h2 id="what-i-learned">What I learned</h2>
+<p>A trustworthy RAG system is mostly a data, retrieval and evaluation problem. The language model is the last step.</p>
+<h2 id="stack">Stack</h2>
+<p>Python, FastAPI, ChromaDB, sentence-transformers, BM25, a cross-encoder reranker, Ollama, SQLite</p></article></div>
+</main>
+<footer><div><span>Abhimanyu Sharma</span><a href="mailto:abhi0904@seas.upenn.edu">abhi0904@seas.upenn.edu</a><a href="https://github.com/Abhimanyu0904">GitHub</a></div></footer>
+</body>
+</html>

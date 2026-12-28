@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PennCloud: Replicated Key-Value Store, Webmail and SMTP (CIS 5050) · Abhimanyu Sharma</title>
+<meta name="description" content="A Google-Drive-and-Gmail-style cloud platform built from scratch in C++ on a sharded, replicated key-value store. I built the storage node (wire protocol, write-ahead log, crash recovery, checkpoints) and owned email: I integrated and extended the SMTP server and mailbox, and built outbound delivery with a replicated queue and relay.">
+<style>
+:root{--bg:#fbfbf9;--fg:#1b1d1f;--muted:#5d6368;--line:#e2e2dc;--card:#fff;--accent:#0b5c7a;--code:#eeeee8}
+@media(prefers-color-scheme:dark){:root{--bg:#131517;--fg:#e9eaea;--muted:#a0a6ab;--line:#2b2f33;--card:#1a1d20;--accent:#7cc4de;--code:#24282c}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:5rem}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--accent);text-underline-offset:3px}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:3px}
+header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:1}
+header nav{max-width:66rem;margin:auto;padding:.9rem 1.25rem;display:flex;flex-wrap:wrap;gap:.3rem 1.4rem;align-items:baseline}
+header a{color:var(--muted);text-decoration:none}
+header a:hover,header a[aria-current]{color:var(--fg)}
+header a:first-child{color:var(--fg);font-weight:650;margin-right:auto}
+main{max-width:66rem;margin:auto;padding:3.5rem 1.25rem 5rem}
+h1{font-size:clamp(2rem,5vw,2.9rem);line-height:1.12;letter-spacing:-.025em;margin:0 0 1rem;text-wrap:balance}
+h2{font-size:1.45rem;line-height:1.25;letter-spacing:-.012em;margin:3rem 0 .8rem}
+h3{font-size:1.08rem;line-height:1.35;margin:1.9rem 0 .5rem}
+p,ul,ol{margin:0 0 1rem;max-width:42rem}
+ul,ol{padding-left:1.25rem}
+li{margin-bottom:.45rem}
+code{font:.87em ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--code);padding:.1em .35em;border-radius:4px;overflow-wrap:anywhere}
+.lead{font-size:1.22rem;color:var(--muted);line-height:1.5}
+.meta{color:var(--muted);font-size:.93rem;margin-bottom:.6rem}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:1.1rem;margin-top:1.2rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1.4rem}
+.card h3{margin:0 0 .4rem;font-size:1.18rem}
+.card h3 a{color:var(--fg);text-decoration:none}
+.card h3 a:hover{text-decoration:underline}
+.card p:last-child{margin-bottom:0}
+.jump{display:flex;flex-wrap:wrap;gap:.4rem 1.4rem}
+.tags{color:var(--muted);font-size:.88rem}
+.project{display:grid;grid-template-columns:minmax(0,1fr) 14rem;gap:3.5rem;align-items:start}
+.project article>h2:first-child{margin-top:0}
+.toc{position:sticky;top:5.5rem;font-size:.92rem;order:2}
+.toc ul{list-style:none;padding:0;margin:.5rem 0 0}
+.toc a{color:var(--muted);text-decoration:none}
+.toc a:hover{color:var(--fg);text-decoration:underline}
+.intro{border-bottom:1px solid var(--line);margin-bottom:2.5rem;padding-bottom:1.5rem}
+.intro p{max-width:48rem}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:.92rem}
+footer div{max-width:66rem;margin:auto;padding:1.5rem 1.25rem;display:flex;flex-wrap:wrap;gap:.3rem 1.4rem}
+@media(max-width:52rem){.project{grid-template-columns:minmax(0,1fr);gap:1.5rem}.toc{position:static;order:0}main{padding-top:2.5rem}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{header,footer,.toc{display:none}body{font-size:11pt;background:#fff;color:#000}main{padding:0}h2{margin-top:1.2rem}}
+</style>
+</head>
+<body>
+<header><nav><a href="../index.html">Abhimanyu Sharma</a><a href="../projects.html" aria-current=page>Projects</a><a href="../resume.html">Resume</a></nav></header>
+<main>
+<div class="intro"><h1>PennCloud: Replicated Key-Value Store, Webmail and SMTP (CIS 5050)</h1>
+<p class="meta">CIS 5050 Software Systems, University of Pennsylvania (Fall 2026)</p><p class="lead">A Google-Drive-and-Gmail-style cloud platform built from scratch in C++ on a sharded, replicated key-value store. I built the storage node (wire protocol, write-ahead log, crash recovery, checkpoints) and owned email: I integrated and extended the SMTP server and mailbox, and built outbound delivery with a replicated queue and relay.</p><p class="tags">C++, Distributed systems, Replication, Write-ahead log, SMTP, Sockets, Concurrency</p></div>
+<div class="project"><nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#architecture">Architecture</a></li><li><a href="#my-part-1-the-storage-node">My part 1: the storage node</a></li><li><a href="#my-part-2-the-email-system">My part 2: the email system</a></li><li><a href="#what-i-learned">What I learned</a></li><li><a href="#stack">Stack</a></li></ul></nav><article><p>PennCloud is the CIS 5050 final project: a small cloud platform with webmail and file storage, built in C++ from raw sockets up, with no frameworks. Users sign up, log in, store files and send email through a web frontend. Under it, every byte lives in a sharded, primary-backup replicated key-value store. We were a team of four. I owned the storage node and the email system.</p>
+<h2 id="architecture">Architecture</h2>
+<ul><li><strong>Frontend servers</strong> (HTTP from scratch) behind a load balancer. They serve the web UI for login, Drive and webmail.</li><li><strong>Coordinator</strong> that owns the tablet map (which rows live on which replica group), tracks node health with heartbeats and elects a primary per group.</li><li><strong>Storage nodes</strong> (<code>kvserver</code>) grouped into replica groups. Each group holds a range of rows (a tablet), one primary and backups.</li><li><strong>SMTP server</strong> that accepts mail from outside or from Thunderbird and stores it in the key-value store.</li><li><strong>Relay daemon</strong> that delivers queued mail to outside addresses.</li></ul>
+<p>The data model is Bigtable-like: a sparse table of row → column → value, where values are raw bytes up to 128 MB. Each user is a row. Their mail, files and session data are columns.</p>
+<h2 id="my-part-1-the-storage-node">My part 1: the storage node</h2>
+<h3 id="wire-protocol">Wire protocol</h3>
+<p>I designed the protocol every component uses to talk to storage: a text command line followed by length-prefixed raw bytes, so binary file contents travel unchanged and anyone can still debug a node by typing into <code>nc</code>.</p>
+<ul><li>Commands: <code>PUT row col n</code>, <code>GET</code>, <code>CPUT row col n1 n2</code> (compare-and-swap) and <code>DELETE</code>. Replies are <code>+OK</code>, <code>+OK n</code>, <code>-NOTFOUND</code>, <code>-CONDFAILED</code> or <code>-ERR</code>.</li><li>Row and column names are percent-encoded, so file names with spaces or newlines are safe.</li><li>Several requests can go on one connection and are answered in order (pipelining). After <code>-ERR</code> the connection closes, because the framing can no longer be trusted.</li><li>Limits: 64 KB command lines and 128 MB values. Large values are received straight into the destination string with no extra copy.</li></ul>
+<h3 id="concurrency">Concurrency</h3>
+<ul><li>A sparse table with <strong>two-level locking</strong>: a table-wide reader-writer lock that covers only the row map, and a reader-writer lock per row. Readers of different rows never block each other.</li><li>Rows are never erased, so a row pointer stays valid without holding the table lock.</li><li>One thread per connection, with <code>TCP_NODELAY</code> on and a 60-second idle timeout.</li></ul>
+<h3 id="durability-write-ahead-log-and-recovery">Durability: write-ahead log and recovery</h3>
+<ul><li><strong>Write-ahead log</strong>: every write is appended and <code>fsync</code>ed to the log <em>before</em> memory changes. If the log write fails, the node exits rather than acknowledge a write it could lose.</li><li>Writes are <strong>checked, then applied</strong>: a CPUT is checked once at the primary, and copied to backups as a plain PUT. The per-group sequence number is both the replication order and the log order, so one record format serves both.</li><li><strong>Replay at startup</strong>, before the first heartbeat, so the coordinator sees the node's real sequence number when it rejoins. A half-written last record (a crash mid-write) is detected and cut off.</li><li><strong><code>-WRONGTABLET</code></strong>: a node refuses rows outside the tablets it owns, and the client re-fetches the route. A routing test covers this with two replica groups.</li></ul>
+<h3 id="checkpoints">Checkpoints</h3>
+<ul><li>A checkpoint file holds a full snapshot (header with sequence number and hash, then each cell length-prefixed). At startup a node loads the checkpoint, then replays only the newer log records.</li><li>Checkpoints are written crash-safely: write to a temporary file, <code>fsync</code>, rename into place, then empty the log.</li><li>A background thread checkpoints when the log passes a size or write-count threshold.</li><li><strong>Fast rejoin</strong>: when a node that was off comes back exactly at the primary's checkpoint (same sequence number and hash), the primary sends only the log tail it missed instead of the whole dataset. A routing test proves this.</li><li><code>ADMIN STATS</code> and <code>ADMIN CKPT</code> commands expose checkpoint state to the admin console.</li></ul>
+<h3 id="replication-design">Replication design</h3>
+<p>I proposed a replication design to the team: one primary per group, sequence-numbered writes, a heartbeat reply that carries the group's view, and rejoin by sending the missing log. A teammate built the replication code and the coordinator, following most of that design. My write-ahead log and checkpoints plug into it. I also ran failure experiments by freezing nodes with <code>kill -STOP</code> / <code>kill -CONT</code>, which found a case where a stale backup could be elected and lose an acknowledged write. I proposed that only an up-to-date node may become primary, and that a primary stops accepting writes when it loses contact with the coordinator. Both rules are in the final system, implemented by my teammate.</p>
+<h2 id="my-part-2-the-email-system">My part 2: the email system</h2>
+<p>The first version of the SMTP server and mailbox library came from a teammate. I integrated it, tested it end to end and extended it, then built everything for outbound mail myself.</p>
+<h3 id="mailbox-layer">Mailbox layer</h3>
+<ul><li>Storage layout: each user's row holds a <code>mail:index</code> column listing message ids newest-first, and one <code>mail:&lt;id&gt;</code> column per message.</li><li>Delivery writes the message bytes first and the index second, so an inbox never lists a missing message. Removal goes in the opposite order.</li><li>Index updates use read-then-CPUT with retries, so concurrent deliveries to one user don't lose messages.</li><li>Sent and Trash folders, with moving between folders.</li></ul>
+<h3 id="smtp-server">SMTP server</h3>
+<ul><li>A full SMTP state machine: <code>HELO</code>/<code>EHLO</code>, <code>MAIL FROM</code>, <code>RCPT TO</code> (550 for unknown users, 451 when storage is down), <code>DATA</code>, <code>RSET</code>, <code>NOOP</code>, <code>QUIT</code>, with correct error codes for unknown commands and bad order.</li><li><code>DATA</code> handling: undoes dot-stuffing, normalizes line endings, adds <code>Date</code> and <code>From</code> if missing, caps messages at 20 MB and command lines at 1000 bytes, with a 60-second receive timeout.</li><li>Works with Thunderbird as a real mail client.</li></ul>
+<h3 id="mail-to-the-outside-world">Mail to the outside world</h3>
+<ul><li><strong>MX lookup</strong> with <code>res_query</code>, sorted by preference, falling back to the domain itself.</li><li>An <strong>outbound SMTP client</strong> that parses multi-line replies, dot-stuffs the body, tries each MX host in turn and classifies the result as delivered, temporary failure or permanent failure.</li><li>RFC 5322 <code>Date</code> and <code>Message-ID</code> headers, and a configurable real sender domain.</li><li>An <strong>outbound queue stored in the replicated key-value store</strong> plus a <strong>relay daemon</strong> that works through it oldest-first. Temporary failures stay queued; permanent failures send a bounce from <code>mailer-daemon</code> back to the sender's inbox. Because the queue is replicated, a relay crash loses nothing.</li><li>Tests use a fake SMTP server so outbound delivery is checked without touching the real internet.</li></ul>
+<h3 id="cleanup">Cleanup</h3>
+<p>I also did a repo-wide cleanup across 39 files: removing namespaces, turning anonymous namespaces into <code>static</code>, and merging duplicated networking helpers into one shared module.</p>
+<h2 id="what-i-learned">What I learned</h2>
+<ul><li>Durability is about ordering: log before memory, message before index, temp file before rename.</li><li>Failure detection is the hard part of replication. A slow node and a dead node look the same from outside, and treating one as the other is how acknowledged writes get lost.</li><li>Measuring beats guessing. I load-tested the node with hundreds of megabytes of data, kills and restarts, and corrupted log records to find where checkpointing and memory use stop scaling, and wrote up the fixes.</li></ul>
+<h2 id="stack">Stack</h2>
+<p>C++17, POSIX sockets, pthreads and <code>std::shared_mutex</code>, <code>fsync</code>/<code>rename</code> crash safety, DNS <code>res_query</code>, SMTP (RFC 5321/5322), Make, shell test harnesses, Docker.</p></article></div>
+</main>
+<footer><div><span>Abhimanyu Sharma</span><a href="mailto:abhi0904@seas.upenn.edu">abhi0904@seas.upenn.edu</a><a href="https://github.com/Abhimanyu0904">GitHub</a></div></footer>
+</body>
+</html>
